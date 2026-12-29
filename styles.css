@@ -1,0 +1,228 @@
+/* Весь экран — циферблат: зелёный лак, шампань, слоновая кость. */
+:root {
+  --lacquer: #14402F;
+  --lacquer-deep: #0B251E;
+  --champagne: #E6D3A8;
+  --ivory: #F6EBD0;
+  --muted: #A9B8A6;
+  --face: "Forum", "Times New Roman", serif;
+  --dial: 88svh;
+  --side: calc((100vw - var(--dial)) / 2);
+  --num: calc(var(--side) * .3);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+body {
+  margin: 0;
+  background: var(--lacquer-deep);
+  color: var(--ivory);
+  font-family: var(--face);
+  font-size: 1.125rem;
+  line-height: 1.4;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, a { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--champagne); outline-offset: 4px; }
+
+/* ---------- часы ---------- */
+.clock {
+  position: relative;
+  display: grid; grid-template-columns: 1fr var(--dial) 1fr; align-items: center;
+  height: 100svh;
+}
+body.is-idle .clock { cursor: none; }
+
+.dial { position: relative; width: var(--dial); aspect-ratio: 1; }
+.dial__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* солнечная полировка: блики медленно обходят циферблат */
+.dial__face {
+  position: absolute; inset: .4%; border-radius: 50%;
+  background:
+    conic-gradient(from 20deg,
+      rgba(255, 255, 255, 0) 0deg, rgba(214, 240, 214, .15) 38deg, rgba(255, 255, 255, 0) 80deg,
+      rgba(0, 0, 0, .2) 130deg, rgba(214, 240, 214, .11) 215deg, rgba(0, 0, 0, .15) 285deg, rgba(255, 255, 255, 0) 360deg),
+    var(--lacquer);
+  animation: sheen 180s linear infinite;
+}
+@keyframes sheen { to { rotate: 360deg; } }
+
+.mark { transition: opacity .5s; }
+.dial.is-striking .mark { opacity: .14; }
+.dial.is-striking .mark.is-on { opacity: 1; transition: none; }
+
+.caption, .final, .hands { transition: opacity 1.2s; }
+.caption__year { font-size: 74px; fill: var(--ivory); }
+.caption__name { font-size: 29px; fill: var(--champagne); }
+.final { font-size: 210px; fill: var(--ivory); opacity: 0; }
+
+/* ---------- счётчик на оси часов ---------- */
+.side { display: flex; justify-content: space-evenly; }
+.cell { position: relative; text-align: center; transition: opacity 1.2s; }
+.num { display: block; font-size: var(--num); line-height: 1; white-space: nowrap; }
+.digit { display: inline-block; width: .56em; text-align: center; }
+.unit {
+  position: absolute; left: 50%; top: 100%; translate: -50% 0;
+  font-size: max(1rem, calc(var(--num) * .2)); color: var(--champagne);
+}
+.clock.is-long { --num: calc(var(--side) * .25); }
+
+/* последняя минута, удары, поздравление */
+body[data-mode="show"] .cell, body[data-mode="finale"] .cell { opacity: 0; }
+body[data-mode="show"] .caption, body[data-mode="finale"] .caption { opacity: 0; }
+body[data-mode="show"] .final { opacity: 1; }
+body[data-mode="show"] .dial.is-striking .final { opacity: 0; }
+.dial { transition: opacity 2s; }
+body[data-mode="finale"] .dial { opacity: .22; }
+
+.fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.greet { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.say { padding: 0 4vw; animation: appear 1.4s ease-out; }
+:where(.say) p { margin: 0; }
+.say--hello { font-size: min(10.5vw, 22svh); line-height: 1.05; animation-duration: 2.4s; }
+.say__accent, .say__small { color: var(--champagne); }
+.say__small { font-size: min(5vw, 6svh); line-height: 1.2; }
+/* имя занимает ширину экрана, но не выше трети высоты */
+.say__name { font-size: min(34svh, 150vw / var(--len)); line-height: 1.12; }
+.say__wish { font-size: min(5vw, 5.5svh); line-height: 1.3; max-width: 26em; margin-inline: auto; }
+.say__all { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .9em; margin-top: .35em; font-size: calc(var(--size) * 1vmin * 1.35); line-height: 1.3; }
+@keyframes appear { from { opacity: 0; } }
+
+/* ---------- значки: видны, пока двигают мышью ---------- */
+.tools {
+  position: absolute; right: 1.5rem; bottom: 1.25rem;
+  display: flex; gap: .25rem;
+}
+.tool {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--champagne); opacity: .75;
+  transition: opacity .5s;
+}
+.tool:hover, .tool:focus-visible { opacity: 1; }
+.tool svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+#btn-sound[aria-pressed="false"] .tool__on, #btn-sound[aria-pressed="true"] .tool__off { display: none; }
+body.is-idle .tools:not(:focus-within) .tool { opacity: 0; }
+/* без звука куранты промолчат, поэтому этот значок не гаснет */
+body.is-idle .tools:not(:focus-within) #btn-sound[aria-pressed="false"] { opacity: .5; }
+
+/* ---------- телевизор: ореховый корпус, латунь, ткань динамика ---------- */
+.tv {
+  --pad: clamp(12px, 2.2svh, 26px);
+  --panel: clamp(170px, 17vw, 320px);
+  --screen: min(78svh, (96vw - var(--panel) - var(--pad) * 5) * .75); /* высота экрана 4:3 */
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 45% 45%, var(--lacquer) 0%, var(--lacquer-deep) 70%);
+}
+.set {
+  position: relative; display: flex; gap: var(--pad);
+  margin-bottom: 7svh; padding: var(--pad);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 226, 180, .16), rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, .34)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2000' height='1100' viewBox='0 0 2000 1100' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0022 .11' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='.95 0 0 0 -.1 .56 0 0 0 -.085 .3 0 0 0 -.055 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='2000' height='1100' filter='url(%23w)'/%3E%3C/svg%3E") center / cover #4A2A16;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 196, .4), inset 0 0 0 1px rgba(20, 9, 3, .7), 0 40px 60px -22px rgba(0, 0, 0, .75);
+}
+/* тёмная маска вокруг кинескопа с латунным кантом */
+.set__mask {
+  padding: calc(var(--pad) * .8);
+  border-radius: calc(var(--pad) * 1.6);
+  background: linear-gradient(160deg, #26211C, #0D0B09 55%);
+  box-shadow: 0 0 0 2px #C9A45C, 0 0 0 3px rgba(20, 9, 3, .8), inset 0 6px 16px #000;
+}
+.set__screen {
+  height: var(--screen); aspect-ratio: 4 / 3; overflow: hidden;
+  border-radius: 3.2% / 4.2%;
+  background: #050607;
+}
+.set__screen iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.set__panel { display: flex; flex-direction: column; gap: calc(var(--pad) * .9); width: var(--panel); min-height: 0; }
+.set__cloth {
+  flex: 1; min-height: 60px; border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, 0) 20%),
+    repeating-linear-gradient(90deg, rgba(58, 38, 18, .55) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(58, 38, 18, .5) 0 1px, transparent 1px 4px), #B79A68;
+  box-shadow: 0 0 0 2px #C9A45C, 0 0 0 3px rgba(20, 9, 3, .8), inset 0 3px 9px rgba(0, 0, 0, .55);
+}
+.set__knobs { display: flex; align-items: center; justify-content: center; gap: 14%; }
+.knob {
+  position: relative; width: min(34%, 11svh); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #3A2A1E 0 56%, #17100B 57% 60%, transparent 61%), repeating-conic-gradient(#E9CF95 0 3deg, #A27C3B 3deg 6deg);
+  box-shadow: 0 5px 9px rgba(0, 0, 0, .55), 0 0 0 1px rgba(20, 9, 3, .8);
+  transition: transform .5s cubic-bezier(.3, 1.5, .5, 1);
+}
+.knob::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 24%; width: 3px; height: 22%; border-radius: 2px; background: #F0DCAE; }
+.knob--small { width: min(24%, 8svh); }
+.set__now { margin: 0; text-align: center; line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.set__link { text-align: center; color: var(--champagne); }
+/* клавиши под слоновую кость */
+.set__keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.key {
+  padding: .5em .2em; border: 0; border-radius: 4px; cursor: pointer;
+  background: linear-gradient(180deg, #F8EFDB, #DCCBA4);
+  color: #2B1A0D; font-size: clamp(.95rem, 1.15vw, 1.15rem); line-height: 1.2; text-align: center; text-decoration: none;
+  box-shadow: 0 3px 0 #8F7848, 0 5px 7px rgba(0, 0, 0, .5);
+}
+.key:hover { background: linear-gradient(180deg, #FFF9EC, #E8D9B6); }
+.key:active { transform: translateY(2px); box-shadow: 0 1px 0 #8F7848, 0 2px 3px rgba(0, 0, 0, .5); }
+
+.set__leg {
+  position: absolute; z-index: -1; top: calc(100% - 4px); left: 12%; width: 22px; height: 8svh;
+  background: linear-gradient(90deg, #6B4023, #2E180B); clip-path: polygon(0 0, 100% 0, 68% 100%, 38% 100%);
+  transform: skewX(8deg);
+}
+.set__leg--right { left: auto; right: 12%; transform: skewX(-8deg); }
+
+.guide {
+  position: absolute; inset: 0; z-index: 1; overflow-y: auto;
+  padding: clamp(1.5rem, 5svh, 3.5rem) clamp(1.25rem, 3vw, 3rem);
+  background: var(--lacquer-deep);
+}
+.guide__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 2rem; margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+.guide__title { flex: 1; margin: 0; font-weight: 400; font-size: clamp(2.2rem, 4vw, 4rem); line-height: 1; }
+.guide__key { padding: .5rem 0; background: none; border: 0; cursor: pointer; color: var(--champagne); text-decoration: none; }
+.guide__key:hover { color: #fff; }
+.guide__credit { margin: 1rem 0 0; font-size: .95rem; color: var(--muted); }
+.guide__list { columns: 20rem 3; column-gap: clamp(2rem, 4vw, 4.5rem); }
+.part { break-inside: avoid; padding-bottom: 2rem; }
+.part h3 { margin: 0 0 .4rem; font-weight: 400; font-size: 1.45rem; color: var(--champagne); }
+.part ul { list-style: none; margin: 0; padding: 0; }
+.prog {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem;
+  width: 100%; padding: .34rem 0; text-align: left; line-height: 1.3;
+  background: none; border: 0; cursor: pointer;
+}
+.prog:hover, .prog.is-on { color: var(--champagne); }
+.prog.is-on .prog__title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.prog.is-dead { opacity: .45; }
+.prog__note, .prog time { color: var(--muted); }
+
+/* ---------- вертикальные и почти квадратные экраны ---------- */
+@media (max-aspect-ratio: 3/2) {
+  :root { --dial: min(90vw, 68svh); --num: min(15vw, 13svh); }
+  .clock.is-long { --num: min(12.5vw, 12svh); }
+  .clock { grid-template-columns: repeat(4, 1fr); grid-template-rows: auto auto; padding-inline: 4vw; align-content: space-evenly; padding-bottom: 3.5rem; }
+  .dial { grid-area: 1 / 1 / 2 / 5; justify-self: center; }
+  .side { display: contents; }
+  .cell { grid-row: 2; margin-bottom: 1.5rem; }
+  .say--hello { font-size: min(14vw, 16svh); }
+}
+@media (max-aspect-ratio: 1/1) {
+  /* панель под экраном */
+  .tv { --screen: min(56svh, (94vw - var(--pad) * 3.6) * .75); }
+  .set { flex-direction: column; }
+  .set__panel { width: 100%; }
+  .set__cloth { flex: none; height: 9svh; }
+  .knob { width: min(17%, 9svh); }
+  .knob--small { width: min(12%, 6svh); }
+}
+@media (max-width: 700px) {
+  .tools { right: 50%; translate: 50% 0; bottom: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,8 @@
+Колокола церкви Samariterkirche, автор записи Pete w. View, лицензия CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+bell-big.m4a     https://commons.wikimedia.org/wiki/File:Samariter_Church_Bell_I_(Es).ogg
+bell-middle.m4a  https://commons.wikimedia.org/wiki/File:Samariter_Church_bell_II_(g).ogg
+bell-small.m4a   https://commons.wikimedia.org/wiki/File:Samariter_Church_bell_III_(b).ogg
+
+Изменения: обрезано до удара, убран низкочастотный шум, добавлено затухание, формат AAC.
